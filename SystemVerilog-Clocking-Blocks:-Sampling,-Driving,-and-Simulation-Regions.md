@@ -135,3 +135,56 @@ dsp_if.cb.dsp_data_out_valid <= 0;  // NBA@30ns
 - `@(cb)` advances exactly **one full clock cycle**.
 - Between driving a signal and reliably reading the DUT's response, always wait **at least two cycles** to avoid sampling in the Preponed region before the DUT's NBA updates have settled.
 - `repeat(N) @(cb)` is a clean shorthand for waiting N clock cycles.
+
+## Example of code of the execution in the same time slot
+
+```systemverilog
+integer NUM = 10; // Global Variable Accessible TO Both Verilog Top Block and SystsemVerilog Program Block
+
+program top_p;
+  
+  
+  initial
+  begin
+    $display( "%d | Post NBA Region Value", NUM );
+    
+    NUM = 100;
+    
+    NUM <= 50; // Will update the RHS in NBA
+    
+    $display( "%d | Re-Active Region", NUM );
+  end
+  
+  initial
+  begin
+    #0;
+    NUM = 70;
+    $display( "%d | Re-Inactive Region (because of the #0)", NUM );
+  end
+  
+  initial
+  begin
+    #1;
+    $display( "%d | After Re-NBA Region (printing this in the next time step)", NUM );
+  end
+  
+endprogram
+
+module top;
+  
+  initial
+  begin
+    NUM <= 30; // Will update the RHS in NBA
+    
+    $display( "%d | Active Region", NUM );
+  end
+  
+  initial
+  begin
+    #0;
+    NUM = 20;
+    $display( "%d | Inactive Region (because of the #0)", NUM );
+  end
+  
+endmodule
+```
